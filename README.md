@@ -1,386 +1,58 @@
+# Nucleus 3D Viewer
 
-# Cochlear 3D Viewer
+A Laravel-backed product viewer for the Nucleus device. The frontend shares the EcoCube Laravel API and deployment conventions, while using a product-specific presentation: React, TypeScript, Vite, React Three Fiber, Three.js, Zustand and Tailwind CSS. The water simulation and its dependencies are not included. The renderer is WebGL 2 with procedural studio reflections, a subtle optional grid, smoothly animated camera framing and light/dark themes.
 
-An interactive web application for visualizing, exploring, and interacting with 3D Cochlear Nucleus device models using Three.js, TypeScript, and Vite.
+## Requirements
 
----
+- Node.js 24+ and npm 11+ (same as the supplied EcoCube project)
+- A WebGL 2 capable browser
+- Access to David's Laravel host through the authorized company LAN/VPN
 
-## Project Overview
+## Local development
 
-Cochlear 3D Viewer is a product-style interactive viewer built for exploring Cochlear Nucleus device models in a more intuitive and visually polished way.
+The included `.env.development.local` is for the current LAN. If it is absent after cloning the repository, copy `.env.example` to `.env.development.local`.
 
-The application currently supports:
-
-- Visualization of 3D cochlear device models in GLB format
-- Dynamic selection of device color
-- Dynamic selection of battery type
-- Sidebar-based component hierarchy
-- Camera focus on selected components
-- Visibility toggling for individual parts
-- Hover highlight and selection highlight
-- Bottom documentation modal for selected components
-- Smooth camera reset
-- Orbit quick-view controls
-- Explode mode for animated part separation
-- Light mode / dark mode switching
-- Better touch interaction for mobile and tablet devices
-
----
-
-## Main Features
-
-### 1. Model Customization
-
-The viewer allows switching between different visual and structural variants of the device.
-
-Supported options:
-
-#### Device colors
-- Beige
-- Black
-- Brown
-
-#### Battery types
-- Long
-- Short
-- Disposable
-
-When the main device color is changed, the battery is automatically loaded in the same selected color.
-
----
-
-### 2. Interactive 3D Viewer
-
-The application uses Three.js to render and control the scene.
-
-Supported interactions:
-
-- Rotation using mouse drag
-- Zoom using scroll wheel
-- Panning using middle mouse button
-- Automatic camera focus on selected components
-- Smooth animated camera reset
-- Quick orbit directional views
-
----
-
-### 3. Component Hierarchy
-
-A sidebar-based hierarchy allows the user to explore device structure in a more organized way.
-
-Supported hierarchy behavior:
-
-- Expandable and collapsible tree structure
-- Click on node to focus matching 3D object
-- Checkbox-based visibility toggling
-- Friendly component labels instead of raw GLB mesh names
-
----
-
-### 4. Hover and Selection Highlighting
-
-The viewer distinguishes between:
-
-#### Hover highlight
-- Triggered when the pointer moves over an object
-- Used for lightweight visual feedback
-
-#### Selection highlight
-- Triggered when the object is selected
-- Remains active until the modal closes or the scene resets
-
----
-
-### 5. Component Documentation Modal
-
-When a component is selected, a bottom modal opens with contextual information.
-
-The modal can include:
-
-- Component title
-- Short component description
-- Documentation links:
-  - Schematics
-  - Manual
-  - Maintenance
-
----
-
-### 6. Explode View
-
-The viewer includes an explode feature for separating device parts with animated transitions.
-
-Explode system capabilities:
-
-- Per-component explode rules
-- Direction-based movement
-- Vector-based movement
-- Optional multi-phase movement
-- Optional rotation before movement
-- Configurable animation duration
-- Reset back to original state
-
-This logic is separated into dedicated files for easier maintenance.
-
----
-
-### 7. Theme Switching
-
-The viewer supports:
-
-- Light mode
-- Dark mode
-
-Theme switching affects:
-
-- Scene background
-- Grid appearance
-- Floor appearance
-- Theme toggle button state
-
-The mode switch uses dedicated sun and moon SVG icons in the item bar.
-
----
-
-### 8. Orbit Quick Controls
-
-A compact orbit control panel is integrated into the item bar.
-
-Supported quick directions:
-
-- Up
-- Left
-- Right
-- Down
-
-These controls are useful for quickly jumping to specific viewing angles.
-
----
-
-### 9. Touch Support
-
-The application includes touch interaction support for mobile and tablet devices.
-
-Supported or intended behavior:
-
-- Double tap to select component
-- Long press to open component
-- Touch-based raycasting into the scene
-- Better compatibility with touch devices than standard double-click-only behavior
-
----
-
-## Technologies
-
-The project is built using:
-
-- TypeScript
-- Three.js
-- Vite
-- HTML5
-- CSS3
-- GLTF / GLB 3D models
-
----
-
-## Project Structure
-
-```text
-cochlear-viewer/
-│
-├── public/
-│   └── cochlear/
-│       └── nucleus7/
-│           ├── body/
-│           │   ├── nucleus7_body_beige.glb
-│           │   ├── nucleus7_body_black.glb
-│           │   └── nucleus7_body_brown.glb
-│           │
-│           └── battery/
-│               ├── nucleus7_battery_long_beige.glb
-│               ├── nucleus7_battery_short_beige.glb
-│               ├── nucleus7_battery_disposable_beige.glb
-│               └── ...
-│
-├── public/
-│   └── docs/
-│       ├── battery-schematics.pdf
-│       ├── battery-manual.pdf
-│       ├── battery-maintenance.pdf
-│       └── ...
-│
-├── src/
-│   ├── main.ts
-│   ├── viewer.ts
-│   ├── modelLoader.ts
-│   ├── tree.ts
-│   ├── ui.ts
-│   ├── explode.ts
-│   ├── explodeConfig.ts
-│   ├── style.css
-│
-├── index.html
-├── README.md
-├── AI_CONTEXT.md
-├── LICENSE.md
-├── package.json
-└── tsconfig.json
-````
-
----
-
-## File Responsibilities
-
-| File               | Description                                                                                              |
-| ------------------ | -------------------------------------------------------------------------------------------------------- |
-| `main.ts`          | Main application integration, event listeners, selection logic, modal behavior, theme sync, explode sync |
-| `viewer.ts`        | Scene creation, camera, renderer, controls, theme-related scene changes                                  |
-| `modelLoader.ts`   | GLB loading, highlight logic, material restore helpers, object lookup utilities                          |
-| `tree.ts`          | Component hierarchy rendering and behavior                                                               |
-| `ui.ts`            | Sidebar logic, panel switching, custom dropdown behavior                                                 |
-| `explode.ts`       | Explode controller and animated transform logic                                                          |
-| `explodeConfig.ts` | Explode configuration rules per component                                                                |
-| `style.css`        | Application layout, responsive styles, button styles, modal styles, theme and dropdown visuals           |
-| `index.html`       | Main application structure                                                                               |
-
----
-
-## Getting Started
-
-### Install dependencies
-
-```bash
-npm install
+```dotenv
+MODEL_API_UPSTREAM=http://192.168.0.230
+VITE_MODEL_NAME=Nucleus
 ```
 
-### Run development server
-
 ```bash
+npm ci
+npm run check:api
 npm run dev
 ```
 
-Default local address:
+Open `http://localhost:3000`. Do not use the Laravel `/admin/glb-models` URL as the frontend API. The browser requests `/api/v1` and Vite proxies it to Laravel. `check:api` validates the live JSON, GLB header, node UUID metadata, and logs variant groups and available animations; it is not a browser/rendering test.
 
-```text
-http://localhost:5173/
+## Architecture
+
+- `app/src/model-api/` — EcoCube API contracts, strict JSON parser, model lookup and versioned GLB cache.
+- `app/scene/` — GLB loading, studio illumination, camera framing and resource cleanup.
+- `app/src/engine/` — UUID registry, variant discovery, reversible explode timeline and viewer controller.
+- `app/src/state/` — Zustand UI state; no backend catalog duplicated.
+- `app/src/features/` — component tree, details/documents and viewer controls.
+- `app/src/app/` — React application shell, rendering bridge and startup states.
+- `scripts/`, `tests/`, `docs/nucleus/` — diagnostic commands, unit tests and hosting contract.
+
+Laravel owns the model catalog, UUIDs, hierarchy, display labels, descriptions and documentation. The merged GLB supplies geometry, materials and animation tracks. No legacy local model or document paths, mock API, fallback catalog or hardcoded component IDs are shipped. Variants are discovered from GLB/API slot conventions; see [API integration](docs/nucleus/API_INTEGRATION.md).
+
+## Verification and release
+
+```bash
+npm run test
+npm run typecheck
+npm run verify:deploy
 ```
 
----
+The release output is `app/dist/`. Configure the deployment's same-origin `/api/v1` proxy separately. See [Deployment](docs/nucleus/DEPLOYMENT.md).
 
-## Interaction Flow
+## Product interaction
 
-### Desktop
+The sidebar can be opened and closed on desktop and mobile. Its hierarchy, variant options and documents are sourced from Laravel; underscore formatting is display-only. Inspecting a part preserves its original GLB material and ghosts the surrounding visible parts; Fit view clears inspection. The grid can be switched off independently of the theme.
 
-* Move mouse over object → hover highlight
-* Double click object → select component
-* Click hierarchy node → focus and open component
-* Click explode button → toggle exploded model view
-* Click theme button → switch between dark and light mode
-* Click reset → restore scene state
-* Use orbit panel → jump to directional views
+Explode combines the published `Explode_*` clips into one timeline; Assemble reverses it from the current progress. Only the currently chosen battery is visible. No arbitrary displacement of parts is generated. Conflicting animation channels disable the control rather than silently choose one. See the integration notes for the publication contract.
 
-### Mobile / Tablet
+## Verification status
 
-* Double tap object → select component
-* Long press object → select component
-* Use touch orbit interaction
-* Open documentation modal from selected component
-
----
-
-## 3D Models
-
-All 3D models are stored under:
-
-```text
-public/cochlear/nucleus7/
-```
-
-Format:
-
-* GLB
-
-The application supports multiple combinations of:
-
-* Device color
-* Battery type
-
----
-
-## Documentation Assets
-
-Documentation links are currently mapped to public PDF files.
-
-Examples include:
-
-* Battery schematics
-* Battery manual
-* Battery maintenance
-* Connector-related documentation
-* Microphone-related documentation
-* Control button documentation
-
-If no specific component mapping is found, a default documentation set can be used.
-
----
-
-## UI Notes
-
-The current interface includes:
-
-* Floating sidebar
-* Floating item bar
-* Bottom component modal
-* Fullscreen loading screen
-* Custom dropdown fields
-* SVG-based icon buttons
-* Glassmorphism-inspired dark UI panels
-* Border-enhanced panel styling
-* Active-state visual feedback for controls such as explode and theme toggle
-
----
-
-## Current Improvements Added
-
-Compared to the earlier version, the viewer now includes:
-
-* Hover highlight
-* Persistent selection highlight
-* Bottom documentation modal
-* Explode animation system
-* Separate explode configuration file
-* Theme toggle with light/dark switching
-* Orbit quick-view control panel
-* Touch support improvements
-* Better reset behavior
-* Improved item bar icon consistency
-* Styled color dropdown trigger based on selected color
-* Better overall responsive UI polish
-
----
-
-## Future Improvements
-
-Possible future upgrades:
-
-* More advanced explode animation paths
-* Better symmetry between explode and reset movement
-* Pivot-based rotation for specific parts
-* Built-in PDF preview inside the app
-* Search inside the component hierarchy
-* Better accessibility and keyboard interaction
-* Stronger mobile optimization
-* Additional metadata-driven component descriptions
-* Better branded loader animation
-
----
-
-## Author
-
-Armin Lišić
-
----
-
-## License
-
-This project is intended for educational purposes.
+The previous viewer was confirmed by the operator to connect to the LAN API, load 71 components and 15 animation clips, and render the model after removal of the faulty canvas fallback. This revision keeps the API/environment/deployment configuration and removes that fallback permanently. The API and label tests are runnable without third-party dependencies. The Three.js timeline tests, full typecheck, production build and visual smoke test require installed dependencies and the actual merged model. The private Laravel host and dependency registry were not accessible in the revision environment. Run `npm run check:api`, `npm test`, `npm run typecheck`, and `npm run dev` on the company network before publishing.
