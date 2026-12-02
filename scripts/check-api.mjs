@@ -1,10 +1,10 @@
 import { ModelApiClient } from '../app/src/model-api/client.ts';
 const origin = process.env.MODEL_API_UPSTREAM?.trim();
-const name = process.env.VITE_MODEL_NAME?.trim();
-if (!origin || !name) throw new Error('Set MODEL_API_UPSTREAM and VITE_MODEL_NAME in .env.development.local.');
-const client = new ModelApiClient({ baseUrl: new URL('/api/v1/', origin).href, modelName: name });
+const slug = process.env.VITE_MODEL_SLUG?.trim();
+if (!origin || !slug) throw new Error('Set MODEL_API_UPSTREAM and VITE_MODEL_SLUG in .env.development.local.');
+const client = new ModelApiClient({ baseUrl: new URL('/api/v1/', origin).href, modelSlug: slug });
 const model = await client.loadModel();
-console.log(`Model: ${model.name}\nUUID: ${model.id}\nComponents: ${model.components.length}\nRevision: ${model.updatedAt ?? 'not supplied'}`);
+console.log(`Model: ${model.name}\nSlug: ${model.slug}\nUUID: ${model.id}\nComponents: ${model.components.length}\nRevision: ${model.updatedAt ?? 'not supplied'}`);
 const response = await fetch(model.fileUrl, { signal: AbortSignal.timeout(60_000), cache: 'no-store' });
 if (!response.ok) throw new Error(`GLB download failed: HTTP ${response.status}`);
 const bytes = Buffer.from(await response.arrayBuffer());
@@ -28,13 +28,12 @@ for (const clip of explodeClips) for (const channel of clip.channels ?? []) {
 }
 console.log(`Explode timeline: ${explodeClips.length} clips, ${channels.size} target channels`);
 for (const [key, owners] of channels) if (owners.length > 1) console.warn(`Shared animation target ${key}: ${owners.join(', ')} (runtime checks keyframe compatibility)`);
-for (const component of model.components) {
-  if (component.primitiveIndex !== null) continue;
-  const extras = json.nodes?.[component.nodeIndex]?.extras;
-  if (/_Slot$/i.test(component.nodeName) || extras?.variantGroup === true || typeof extras?.variantGroup === 'string') {
-    const options = model.components.filter(item => item.parentId === component.componentId && item.primitiveIndex === null);
-    console.log(`Variant slot ${component.nodeName}: ${options.map(item => `${item.name} [${item.componentId}]`).join(', ') || 'no options'}`);
-  }
+console.log(`Laravel variant groups: ${model.variants.length}`);
+for (const group of model.variants) {
+  console.log(`Variant slot ${group.slotName} [${group.slotComponentId}]: ${group.options.map(option => `${option.label} [${option.componentId}]${option.isDefault ? ' (default)' : ''}`).join(', ')}`);
 }
+const paintNodes = (json.nodes ?? []).filter(node =>
+  (json.meshes?.[node.mesh]?.primitives ?? []).some(primitive => json.materials?.[primitive.material]?.name === 'Paint_black'));
+console.log(`Product color material Paint_black: ${paintNodes.length} node(s); ${paintNodes.length ? 'available' : 'not found'}`);
 if (mismatches.length) throw new Error(`API / GLB UUID mapping errors:\n${mismatches.join('\n')}`);
 console.log('API and GLB node UUIDs verified. Browser smoke test still required.');

@@ -2,7 +2,7 @@ import type { ApiModelSummary } from "./contracts";
 
 const CACHE_NAME = "nucleus-glb-v1";
 const VERSION_HEADER = "X-Nucleus-Model-Version";
-type ModelFile = Pick<ApiModelSummary, "id" | "name" | "fileUrl" | "updatedAt">;
+type ModelFile = Pick<ApiModelSummary, "id" | "slug" | "fileUrl" | "updatedAt">;
 interface ModelBytes { bytes: ArrayBuffer; fromCache: boolean }
 const inFlight = new Map<string, Promise<ModelBytes>>();
 
@@ -25,9 +25,9 @@ async function openCache(): Promise<Cache | undefined> {
 
 async function download(model: ModelFile, refresh: boolean): Promise<ModelBytes> {
   // A missing revision cannot establish freshness. Do not reuse or persist it.
-  const version = model.updatedAt ? JSON.stringify([model.id, model.fileUrl, model.updatedAt]) : null;
-  // A stable slot per catalog name also replaces a previous UUID after reimport.
-  const slot = new URL(`/__nucleus_glb_cache__/${encodeURIComponent(model.name.trim().toLowerCase())}`, model.fileUrl).href;
+  const version = model.updatedAt ? JSON.stringify([model.slug, model.id, model.fileUrl, model.updatedAt]) : null;
+  // A stable slot per model slug also replaces a previous UUID after reimport.
+  const slot = new URL(`/__nucleus_glb_cache__/${encodeURIComponent(model.slug)}`, model.fileUrl).href;
   const cache = version ? await openCache() : undefined;
   if (cache && !refresh) {
     try {
@@ -45,7 +45,7 @@ async function download(model: ModelFile, refresh: boolean): Promise<ModelBytes>
   const bytes = validateGlb(await response.arrayBuffer());
   if (cache && version) {
     try {
-      // One entry per model name; put replaces the previous revision atomically.
+      // One entry per model slug; put replaces the previous revision atomically.
       await cache.put(slot, new Response(bytes, { headers: {
         "Content-Type": "model/gltf-binary", [VERSION_HEADER]: version,
       } }));
@@ -55,7 +55,7 @@ async function download(model: ModelFile, refresh: boolean): Promise<ModelBytes>
 }
 
 function acquire(model: ModelFile, refresh: boolean): Promise<ModelBytes> {
-  const key = JSON.stringify([model.id, model.name, model.fileUrl, model.updatedAt, refresh]);
+  const key = JSON.stringify([model.id, model.slug, model.fileUrl, model.updatedAt, refresh]);
   const pending = inFlight.get(key);
   if (pending) return pending;
   const task = download(model, refresh).finally(() => inFlight.delete(key));

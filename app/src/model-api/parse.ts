@@ -1,9 +1,11 @@
 import {
   UUID_PATTERN,
+  SLUG_PATTERN,
   type ApiComponent,
   type ApiDocument,
   type ApiModel,
   type ApiModelSummary,
+  type ApiVariantGroup,
 } from "./contracts.ts";
 
 type JsonObject = Record<string, unknown>;
@@ -74,8 +76,11 @@ function parseComponent(input: unknown, baseUrl: string, path: string): Omit<Api
 
 function parseSummary(input: unknown, baseUrl: string, path: string): ApiModelSummary {
   const item = record(input, path);
+  const slug = string(item.slug, `${path}.slug`);
+  if (!SLUG_PATTERN.test(slug)) throw new Error(`${path}.slug must be a valid lowercase slug.`);
   return {
     id: uuid(item.id, `${path}.id`),
+    slug,
     name: string(item.name, `${path}.name`),
     description: nullableString(item.description, `${path}.description`),
     fileUrl: url(item.fileUrl, baseUrl, `${path}.fileUrl`),
@@ -90,14 +95,43 @@ function unwrap(input: unknown): unknown {
   return obj.data;
 }
 
-export function parseModelList(input: unknown, baseUrl: string): ApiModelSummary[] {
-  const data = unwrap(input);
-  if (!Array.isArray(data)) throw new Error("Model list 'data' must be an array.");
-  const results = data.map((item, i) => parseSummary(item, baseUrl, `data[${i}]`));
-  if (new Set(results.map((entry) => entry.id)).size !== results.length) {
-    throw new Error("Model list contains duplicate model IDs.");
-  }
-  return results;
+/** Variant membership and defaults are owned by Laravel, not inferred from GLB names. */
+function parseVariants(input: unknown, components: ApiComponent[]): ApiVariantGroup[] {
+  // Accept a single group as well as a list; normalize the public shape internally.
+  const groups = Array.isArray(input) ? input : [record(input, "data.variants")];
+  const byId = new Map(components.map(component => [component.componentId, component]));
+  const slots = new Set<string>();
+  return groups.map((raw, index) => {
+    const path = `data.variants[${index}]`;
+    const group = record(raw, path);
+    const slotComponentId = uuid(group.slotComponentId, `${path}.slotComponentId`);
+    const slot = byId.get(slotComponentId);
+    if (!slot || slot.primitiveIndex !== null) throw new Error(`${path} must reference a GLB node component as its slot.`);
+    if (slots.has(slotComponentId)) throw new Error(`${path} contains a duplicate variant slot UUID.`);
+    slots.add(slotComponentId);
+    const slotName = string(group.slotName, `${path}.slotName`);
+    if (!Array.isArray(group.options) || group.options.length === 0) {
+      throw new Error(`${path}.options must be a nonempty array.`);
+    }
+    const ids = new Set<string>();
+    const options = group.options.map((rawOption, i) => {
+      const optionPath = `${path}.options[${i}]`;
+      const option = record(rawOption, optionPath);
+      const componentId = uuid(option.componentId, `${optionPath}.componentId`);
+      const component = byId.get(componentId);
+      if (!component || component.parentId !== slotComponentId || component.primitiveIndex !== null) {
+        throw new Error(`${optionPath} must reference a direct node child of its slot.`);
+      }
+      if (ids.has(componentId)) throw new Error(`${optionPath} contains a duplicate variant option UUID.`);
+      ids.add(componentId);
+      if (typeof option.isDefault !== "boolean") throw new Error(`${optionPath}.isDefault must be a boolean.`);
+      return { componentId, label: string(option.label, `${optionPath}.label`), isDefault: option.isDefault };
+    });
+    if (options.filter(option => option.isDefault).length !== 1) {
+      throw new Error(`${path} must contain exactly one default variant option.`);
+    }
+    return { slotComponentId, slotName, options };
+  });
 }
 
 export function parseModel(input: unknown, baseUrl: string): ApiModel {
@@ -138,5 +172,5 @@ export function parseModel(input: unknown, baseUrl: string): ApiModel {
   if (new Set(nonPrimitiveNodes.map((item) => item.nodeIndex)).size !== nonPrimitiveNodes.length) {
     throw new Error("Duplicate GLB node indices in backend data.");
   }
-  return { ...parseSummary(data, baseUrl, "data"), components };
+  return { ...parseSummary(data, baseUrl, "data"), components, variants: parseVariants(data.variants, components) };
 }
